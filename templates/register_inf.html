@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infulencer Register</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+    <div class="back_ground">
+        <h1>Influencer Register</h1>
+        <div class="board">
+        <form>
+            <h3>Username</h3>
+            <input type="text" autofocus>
+            <h3>Password</h3>
+            <input type="password">
+            <h3>Social Presence</h3>
+            <div class="social_presence">
+            <img src="{{ url_for("static",filename="yt.png") }}">
+            <lable>youtube</lable>
+            <input type="checkbox" style="width: auto;">
+            <img src="{{ url_for("static",filename="insta.png") }}">
+            <lable>instagram</lable>
+            <input type="checkbox" style="width: auto;">
+            <img src="{{ url_for("static",filename="fb.png") }}">
+            <lable>facebook</lable>
+            <input type="checkbox" style="width: auto;">
+            <img src="{{ url_for("static",filename="x.png") }}">
+            <lable>twitter</lable>
+            <input type="checkbox" style="width: auto;">
+            </div>
+            <br>
+            <div class="s_button">
+                <button type="submit">Register</button>
+            </div>
+        </form>
+        </div>
+    </div>
+</body>
+</html>

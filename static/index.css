@@ -58,3 +58,16 @@ input{
     box-shadow: 0 6px 8px 0 rgba(0, 0, 0, 0.457), 0 6px 20px 0 rgba(0, 0, 0, 0.457);
     transition: 0.25s;
 }
+
+img{
+    width: 5vh;
+    height: 5vh;
+}
+
+.social_presence{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-weight: bold;
+}
