@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+    <div class="back_ground">
+        <h1>Login</h1>
+        <div class="board">
+        <form>
+            <h3>Username</h3>
+            <input type="text" autofocus>
+            <h3>Password</h3>
+            <input type="password">
+            <br>
+            <br>
+            <div class="s_button">
+                <button type="submit">LOGIN</button>
+            </div>
+        </form>
+        </div>
+        <br>
+        <div class = "register_board">
+            New to connect? Create new account as
+            <br>
+            <a href="/register_inf.html">Influencer</a> OR 
+            <a href="/register_spo.html">Sponsor</a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,60 @@
+body, html {
+    height: 100%;
+    margin: 0;
+    display:flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+.s_button{
+    display:flex;
+    justify-content: center;
+}
+
+.board{
+    border: 1px solid black;
+    border-radius: 1vh;
+    padding: 10px;
+    background-color: whitesmoke;
+    text-align: left;
+    box-shadow: 0 3px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+    transition: 0.25s;
+}
+
+.board:hover{
+    box-shadow: 0 6px 8px 0 rgba(0, 0, 0, 0.457), 0 6px 20px 0 rgba(0, 0, 0, 0.457);
+    transition: 0.25s;
+}
+
+button{
+    box-shadow: 0 3px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+    background-color: grey;
+    border: 1px solid black;
+    color:aliceblue;
+    height: 5vh;
+    transition: 0.25s;
+}
+button:hover{
+    box-shadow: 0 6px 8px 0 rgba(0, 0, 0, 0.457), 0 6px 20px 0 rgba(0, 0, 0, 0.457);
+    transition: 0.25s;
+}
+
+input{
+    width:100%;
+}
+
+
+.register_board{
+    border: 1px solid black;
+    border-radius: 1vh;
+    padding: 10px;
+    background-color: whitesmoke;
+    text-align: center;
+    box-shadow: 0 3px 8px 0 rgba(0, 0, 0, 0.2), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
+    transition: 0.25s;
+}
+
+.register_board:hover{
+    box-shadow: 0 6px 8px 0 rgba(0, 0, 0, 0.457), 0 6px 20px 0 rgba(0, 0, 0, 0.457);
+    transition: 0.25s;
+}
