@@ -8,26 +8,30 @@
 </head>
 <body>
     <div class="back_ground">
-        <h1>Influencer Register</h1>
+        <div class="header">
+            <h1>CONNECT</h1>
+            <div class = "motto">Connecting Brands with Influential Voices</div>
+        </div>
+        <h2 style="color:#ffff">Influencer Register</h2>
         <div class="board">
-        <form>
-            <h3>Username</h3>
-            <input type="text" autofocus>
-            <h3>Password</h3>
-            <input type="password">
-            <h3>Social Presence</h3>
+        <form action="{{url_for("index")}}" method="post">
+            <p>Username</p>
+            <input type="text" autofocus name="username" required autocomplete="off" placeholder="Username">
+            <p>Password</p>
+            <input type="password" name="password" required placeholder="Password">
+            <p>Social Presence</p>
             <div class="social_presence">
             <img src="{{ url_for("static",filename="yt.png") }}">
-            <lable>youtube</lable>
+            <lable>Youtube</lable>
             <input type="checkbox" style="width: auto;">
             <img src="{{ url_for("static",filename="insta.png") }}">
-            <lable>instagram</lable>
+            <lable>Instagram</lable>
             <input type="checkbox" style="width: auto;">
             <img src="{{ url_for("static",filename="fb.png") }}">
-            <lable>facebook</lable>
+            <lable>Facebook</lable>
             <input type="checkbox" style="width: auto;">
             <img src="{{ url_for("static",filename="x.png") }}">
-            <lable>twitter</lable>
+            <lable>Twitter</lable>
             <input type="checkbox" style="width: auto;">
             </div>
             <br>
@@ -35,6 +39,13 @@
                 <button type="submit">Register</button>
             </div>
         </form>
+        
+        </div>
+        <br>
+        <div class = "register_board">
+            Already have an account?
+            <br>
+            <a href={{ url_for("index") }}>Login</a>
         </div>
     </div>
 </body>

@@ -8,22 +8,33 @@
 </head>
 <body>
     <div class="back_ground">
-        <h1>Sponsor Register</h1>
+        <div class="header">
+            <h1>CONNECT</h1>
+            <div class = "motto">Connecting Brands with Influential Voices</div>
+        </div>
+        <h2 style="color:#ffff">Sponsor Register</h2>
         <div class="board">
-        <form>
+        <form action="{{url_for("index")}}" method="post">
             <div class="sponsor_content">
-            <h3>Username</h3>
-            <input type="text" autofocus>
-            <h3>Password</h3>
-            <input type="password">
-            <h3>Industry</h3>
-            <input type="text">
+            <p>Username</p>
+            <input type="text" autofocus name="username" required autocomplete="off" placeholder="Username">
+            <p>Password</p>
+            <input type="password" name="password" required placeholder="Password">
+            <p>Industry</p>
+            <input type="text" name="industry" required autocomplete="off" placeholder="Industry">
         </div>
             <br>
             <div class="s_button">
                 <button type="submit">Register</button>
             </div>
         </form>
+        
+        </div>
+        <br>
+        <div class = "register_board">
+            Already have an account?
+            <br>
+            <a href={{ url_for("index") }}>Login</a>
         </div>
     </div>
 </body>

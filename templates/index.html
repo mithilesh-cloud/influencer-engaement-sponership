@@ -8,13 +8,22 @@
 </head>
 <body>
     <div class="back_ground">
-        <h1>Login</h1>
+        <div class="header">
+            <h1>CONNECT</h1>
+            <div class = "motto">Connecting Brands with Influential Voices</div>
+        </div>
+        {% if flag %}
+        <div class="error">
+            <h4 style="color:#ffff">Username Not available</h4>
+        </div>
+        {%endif%}
+        <h2 style="color:#ffff">Login</h2>
         <div class="board">
-        <form>
-            <h3>Username</h3>
-            <input type="text" autofocus>
-            <h3>Password</h3>
-            <input type="password">
+        <form action="{{url_for("dashboard")}}" method="post">
+            <p>Username</p>
+            <input type="text" autofocus name="username" required autocomplete="off" placeholder="Username">
+            <p>Password</p>
+            <input type="password" name="password" required placeholder="Password">
             <br>
             <br>
             <div class="s_button">
