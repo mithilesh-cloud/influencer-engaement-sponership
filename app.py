@@ -2,6 +2,7 @@ from flask import Flask, redirect,render_template,request,session
 from requests import post
 import sqlite3
 import base64
+import random
 
 app = Flask(__name__)
 app.secret_key = 'surchi'
@@ -163,6 +164,28 @@ def campaigns():
   cursor.execute("select name from campaigns where hosted_by = ?",(id,))
   data_camp = cursor.fetchall()
   return render_template("campaigns.html",id=id,name=name,data=data_camp)
+
+
+@app.route("/find",methods=['GET'])
+def find():
+  data=[]
+  cursor.execute('SELECT name FROM campaigns')
+  column1 = cursor.fetchall()
+  cursor.execute('SELECT username FROM users where role = ?',('influencer',))
+  column2 = cursor.fetchall()
+  for index in range(len(column1)):
+      column1[index] = (column1[index][0] + " (campaign)",) + column1[index][1:]
+  for index in range(len(column2)):
+      column2[index] = (column2[index][0] + " (influencer)",) + column2[index][1:]
+  # Combine the columns
+  data = column1 + column2
+
+  # Shuffle the combined list
+  random.shuffle(data)
+  if session['logged_in']:
+    return render_template("find.html",data=data)
+  else:
+    return redirect("/")
   
 
 

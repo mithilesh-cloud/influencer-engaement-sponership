@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIND</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+    <div class="back_ground">
+    
+    <div class="find">
+    <h2 style="color:#ffff">All Campaigns/Influencers</h2>
+    {%for i in data%}
+    <form action="{{url_for('index')}}" method="get">
+        <button type="submit">{{i[0]}}</button>
+    </form>
+    {%endfor%}
+    </div>
+</div>
+</body>
+</html>
