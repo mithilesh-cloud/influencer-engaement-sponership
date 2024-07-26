@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{name}}'s Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+    <div class="menu">
+        <h1 class="name">{{name}}'s </h1><br><h1>Dashboard  </h1><br>
+        <button class="active">Profile</button>
+        <br>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit">Find</button>
+        </form>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit">Stats</button>
+        </form>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit" class="log_out_button">Logout</button>
+        </form>
+    </div>
+     <hr>
+     <div class="content">
+        <div class="image">
+            <img src="data:image/png;base64,{{ image }}" alt="image">
+            <br>
+            <h4>Edit</h4>
+            <form action="{{url_for('upload')}}" method="post" enctype="multipart/form-data">
+                <input type="file" name="file" id="file">
+                <button type="submit">Upload</button>
+                <input type="hidden" name="id" value="{{id}}">
+            </form>
+        </div>
+        <div class="rating_board">
+            <h4>Your Rating: {{rating}}</h4>
+        </div>
+        <div class="active_ads">
+            <h4>Active Campaigns</h4>
+            {% for i in data %}
+            <form action="{{url_for('index')}}" method="get">
+                <button type="submit">{{i[0]}}</button>
+            </form>
+            {% endfor %}
+        </div>
+        
+     </div>
+     <div class="content_2">
+        <div class = "requests">
+            <h4>Requests</h4>
+                {% for i in data_requests %}
+                <form action="{{url_for('index')}}" method="get">
+                    <button type="submit">{{i[0]}}</button>
+                </form>
+                {% endfor %}
+         </div>
+     </div>
+</body>
+</html>

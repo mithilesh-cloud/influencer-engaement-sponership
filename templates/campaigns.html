@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{name}}'s Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+    <div class="menu">
+        <h1 class="name">{{name.capitalize()}}'s </h1><br><h1>Dashboard  </h1><br>
+        <form action="{{ url_for('dashboard') }}" method="post">
+            <button type="submit">Profile</button>
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="username" value="{{name}}">
+        </form>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit">Find</button>
+        </form>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit">Stats</button>
+        </form>
+        <button class="active" type="submit">Campaigns</button>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit" class="log_out_button">Logout</button>
+        </form>
+    </div>
+     <hr>
+     <div class="content">
+        {% for i in data%}
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit" class="campaigns_button">{{i[0]}}</button>
+        </form>
+        {% endfor %}
+     </div>
+     <div class="content">
+        <form action="{{ url_for('campaigns') }}" method="post">
+            <input type="text" name="camp_name" placeholder="name" autofocus autocomplete="off">
+            <button type="submit">ADD</button>
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="name" value="{{name}}">
+            <input type="hidden" name="flag" value="true">
+        </form>
+     </div>
+</body>
+</html>

@@ -15,6 +15,7 @@
         <h2 style="color:#ffff">Sponsor Register</h2>
         <div class="board">
         <form action="{{url_for("index")}}" method="post">
+            <input type="hidden" name="role" value="sponsor">
             <div class="sponsor_content">
             <p>Username</p>
             <input type="text" autofocus name="username" required autocomplete="off" placeholder="Username">
