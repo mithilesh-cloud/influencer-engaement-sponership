@@ -228,7 +228,7 @@ def view_camp():
   id = request.form['id']
   data_camp=[]
   cursor.execute("select * from campaigns where id = ?",(camp_id,))
-  data = cursor.fetchall()
+  data_camp = cursor.fetchall()
   
   return render_template("view_camp.html",data=data_camp,name=username,id=id)
 
