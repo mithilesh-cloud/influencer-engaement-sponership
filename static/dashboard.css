@@ -3,6 +3,7 @@ body, html {
     height: 100%;
     display:flex;
     width: 100%;
+    margin: 0px;
 }
 
 body h1{
@@ -77,6 +78,8 @@ h4{
     box-shadow: 0 10px 12px 0 rgb(0, 0, 0), 0 12px 20px 0 rgb(0, 0, 0);
     transition: 0.25s;
     width:100%;
+    word-wrap: break-word;
+    word-break: break-all;
 }
 .rating_board:hover{
     box-shadow: 0 3px 8px 0 rgba(196, 196, 196, 0.562), 0 6px 20px 0 rgba(0, 0, 0, 0.19);
@@ -154,4 +157,17 @@ input{
 input:focus{
     border:2px solid #04aa6d;
     transition: 0.15s;
+}
+
+.request{
+    display:flex;
+}
+
+.menu{
+    background-color:#121517;
+    padding: 5%;
+}
+
+hr{
+    background-color:black;
 }

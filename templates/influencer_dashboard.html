@@ -27,14 +27,25 @@
             <img src="data:image/png;base64,{{ image }}" alt="image">
             <br>
             <h4>Edit</h4>
-            <form action="{{url_for('upload')}}" method="post" enctype="multipart/form-data">
+            <form action="{{url_for('dashboard')}}" method="post" enctype="multipart/form-data">
                 <input type="file" name="file" id="file">
                 <button type="submit">Upload</button>
                 <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="username" value="{{name}}">
+                <input type="hidden" name="flag2">
             </form>
         </div>
         <div class="rating_board">
             <h4>Your Rating: {{rating}}</h4>
+        </div>
+        <div class="rating_board">
+            <h4>Your Bio: {{bio}}</h4>
+            <form action="{{url_for('dashboard')}}" method="post">
+                <input type="text" name="edit" placeholder="Change Bio">
+                <button type="submit">Edit</button>
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="username" value="{{name}}">
+            </form>
         </div>
         <div class="active_ads">
             <h4>Active Campaigns</h4>
@@ -50,9 +61,17 @@
         <div class = "requests">
             <h4>Requests</h4>
                 {% for i in data_requests %}
-                <form action="{{url_for('index')}}" method="get">
+                <div class="request">
+                <form action="{{url_for('index')}}" method="get"  style="width:100%">
                     <button type="submit">{{i[0]}}</button>
                 </form>
+                <form action="{{url_for('index')}}" method="get" style="width:fit-content; display:inline;">
+                    <button type="submit" style="width:fit-content; display:inline;">Accept</button>
+                </form>
+                <form action="{{url_for('index')}}" method="get" style="width:fit-content; display:inline;">
+                    <button type="submit" style="width:fit-content;display:inline;" class="log_out_button">Reject</button>
+                </form>
+                </div>
                 {% endfor %}
          </div>
      </div>

@@ -1,3 +1,4 @@
+from sys import exception
 from flask import Flask, redirect,render_template,request,session
 from requests import post
 import sqlite3
@@ -48,6 +49,11 @@ data.execute("""
                to_id INTEGER NOT NULL
              );
              """)
+data.execute("""
+             create table if not exists bios(
+              id INTEGER NOT NULL,
+              bio TEXT NOT NULL);
+             """)
 cursor = data.cursor()
   
 
@@ -58,11 +64,15 @@ def index():
     try:
       username= request.form["username"]
       password= request.form["password"]
+      bio = request.form["bio"]
       role = request.form["role"]
       cursor.execute("insert into users(username,password,role) values(?,?,?)",(username,password,role,))
       data.commit()
+      cursor.execute("insert into bios(id,bio) values((select id from users where username = ?),?)",(username,bio,))
+      data.commit()
+      return render_template("index.html",flag=False,flag2=True)
     except sqlite3.IntegrityError:
-      return render_template("index.html",flag=True)
+      return render_template("index.html",flag=True,flag2=False)
   return render_template("index.html",flag=False)
 
 @app.route('/register_inf',methods=["GET","POST"])
@@ -79,12 +89,44 @@ def dashboard():
     id = 0
     username= request.form["username"]
     cursor.execute('SELECT password,role,id FROM users where username = ?',(username,))
+    rows = cursor.fetchall()
     if len(username) > 10:
       username = username[0:9]
       username = username + ".."
-    rows = cursor.fetchall()
+    
     for row in rows:   # dont know why isnt it working without loop
-      if session['logged_in'] or (row[0] == request.form["password"]):
+      if 'logged_in' in session or (row[0] == request.form["password"]):
+        if 'flag2' in request.form:
+          if 'file' not in request.files:
+            return 'No file part'
+            
+          file = request.files['file']
+            
+          if file.filename == '':
+            return 'No selected file'
+            
+          if file and allowed_file(file.filename):
+              print("yes")
+              file_content = file.read()
+              cursor.execute('delete from images where id = ?',(request.form['id'],))
+              data.commit()
+              cursor.execute('insert into images("id","image") values(?,?)',(request.form['id'],file_content,))
+              data.commit()
+              
+        if 'flag' in request.form:
+          if request.form['flag'] == "true":
+            camp_name = request.form["camp_name"]
+            cursor.execute("""
+                          insert into campaigns("name","hosted_by")
+                          values(?,?);
+                          """,(camp_name,id))
+            data.commit()
+        if 'edit' in request.form:
+          bio_edit = request.form["edit"]
+          cursor.execute('delete from bios where id = ?',(row[2],))
+          data.commit()
+          cursor.execute('insert into bios(id,bio) values (?,?)',(row[2],bio_edit,))
+          data.commit()
         session['logged_in'] = True
         id = row[2]
         if row[1] == "admin":
@@ -111,14 +153,20 @@ def dashboard():
               binary_data = image_file.read()
               base64_encoded_data = base64.b64encode(binary_data)
               encoded_image = base64_encoded_data.decode('utf-8')
-          data=[]
+          data_camp=[]
           cursor.execute('Select name from campaigns where id = (select campaign_id from doing where id = ?)',(row[2],))
-          data = cursor.fetchall()
+          data_camp = cursor.fetchall()
           data_requests=[]
           cursor.execute('Select name from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
           data_requests =cursor.fetchall()
-            
-          return render_template("influencer_dashboard.html",name=username,rating=rating,image=encoded_image,id=id,data=data,data_requests = data_requests)
+          bio = "NO BIO"
+          cursor.execute('Select bio from bios where id = ?',(row[2],))
+          bio = cursor.fetchone()
+          try:
+            bio=bio[0]
+          except TypeError:
+            bio = "NO BIO"  
+          return render_template("influencer_dashboard.html",name=username,rating=rating,image=encoded_image,id=id,data=data_camp,data_requests = data_requests,bio=bio)
         if row[1] == "sponsor":
           active=[]
           cursor.execute('Select name from campaigns where hosted_by = ? ',(row[2],))
@@ -126,28 +174,10 @@ def dashboard():
           requests=[]
           cursor.execute('Select name from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
           requests =cursor.fetchall()
+          
             
           return render_template("sponsor_dashboard.html",name=username,id=id,active=active,requests = requests)
   return "<h1>Wrong username or password.</h1>"
-
-@app.route('/upload', methods=['POST'])
-def upload():
-  if 'file' not in request.files:
-    return 'No file part'
-    
-  file = request.files['file']
-    
-  if file.filename == '':
-    return 'No selected file'
-    
-  if file and allowed_file(file.filename):
-      file_content = file.read()
-      cursor.execute('delete from images where id = ?',(request.form['id'],))
-      data.commit()
-      cursor.execute('insert into images("id","image") values(?,?)',(request.form['id'],file_content,))
-      data.commit()
-    
-  return redirect('/')
 
 @app.route('/campaigns', methods=['POST'])
 def campaigns():
@@ -177,10 +207,9 @@ def find():
       column1[index] = (column1[index][0] + " (campaign)",) + column1[index][1:]
   for index in range(len(column2)):
       column2[index] = (column2[index][0] + " (influencer)",) + column2[index][1:]
-  # Combine the columns
+      
   data = column1 + column2
 
-  # Shuffle the combined list
   random.shuffle(data)
   if session['logged_in']:
     return render_template("find.html",data=data)
