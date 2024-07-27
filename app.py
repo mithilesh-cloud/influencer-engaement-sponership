@@ -1,4 +1,5 @@
 from sys import exception
+from urllib import response
 from flask import Flask, redirect,render_template,request,session
 from requests import post
 import sqlite3
@@ -47,7 +48,15 @@ data.execute("""
 data.execute("""
              create table if not exists requests(
                from_id INTEGER NOT NULL,
-               to_id INTEGER NOT NULL
+               to_id INTEGER NOT NULL,
+               PRIMARY KEY (from_id, to_id)
+             );
+             """)
+data.execute("""
+             create table if not exists camp_requests(
+               from_id INTEGER NOT NULL,
+               to_id INTEGER NOT NULL,
+               PRIMARY KEY (from_id, to_id)
              );
              """)
 data.execute("""
@@ -103,7 +112,6 @@ def dashboard():
           data.commit()
         if 'accept' in request.form:
           camp_id = request.form['accept']
-          print(camp_id)
           cursor.execute("insert into doing(id,campaign_id) values(?,?)",(id,camp_id))
           data.commit()
           cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
@@ -166,7 +174,7 @@ def dashboard():
               base64_encoded_data = base64.b64encode(binary_data)
               encoded_image = base64_encoded_data.decode('utf-8')
           data_camp=[]
-          cursor.execute('Select name from campaigns where id IN (select campaign_id from doing where id = ?)',(row[2],))
+          cursor.execute('Select name,id from campaigns where id IN (select campaign_id from doing where id = ?)',(row[2],))
           data_camp = cursor.fetchall()
           data_requests=[]
           cursor.execute('Select name,id from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
@@ -211,13 +219,34 @@ def campaigns():
 
 @app.route("/find",methods=['POST'])
 def find():
+  flag= "-1"
+  name = ""
+  id = request.form['id']
   data_camp=[]
-  cursor.execute('SELECT name FROM campaigns')
-  data_camp = cursor.fetchall()
+  if 'request' in request.form:
+    name = request.form["username"]
+    camp_id = request.form['request']
+    try:
+      cursor.execute("insert into camp_requests(from_id,to_id) values(?,?)",(id,camp_id))
+      data.commit()
+      flag="0"
+    except sqlite3.IntegrityError:
+      flag="1"
+    cursor.execute('SELECT name,id FROM campaigns')
+    data_camp = cursor.fetchall()
+  elif 'flag' in request.form:
+    search = request.form["search"]
+    name = request.form["name"]
+    cursor.execute("select name,id from campaigns where name like ?",('%'+search+'%',))
+    data_camp = cursor.fetchall()
+  else:
+    name=request.form["name"]
+    cursor.execute('SELECT name,id FROM campaigns')
+    data_camp = cursor.fetchall()
+  
 
-  random.shuffle(data)
   if session['logged_in']:
-    return render_template("find.html",data=data_camp)
+    return render_template("find.html",data=data_camp,name=name,id=id,flag=flag)
   else:
     return redirect("/")
   
@@ -229,8 +258,11 @@ def view_camp():
   data_camp=[]
   cursor.execute("select * from campaigns where id = ?",(camp_id,))
   data_camp = cursor.fetchall()
+  host_id = data_camp[0][2]
+  cursor.execute("select username from users where id = ?",(host_id,))
+  host = cursor.fetchall()
   
-  return render_template("view_camp.html",data=data_camp,name=username,id=id)
+  return render_template("view_camp.html",data=data_camp,name=username,id=id,host=host)
 
 app.run()
 
