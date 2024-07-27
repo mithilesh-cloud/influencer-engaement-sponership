@@ -26,6 +26,7 @@
         </form>
     </div>
      <hr>
+     <hr style="height:0px;width:0px;position:static;">
      <div class="content">
         {% for i in data%}
         <form action="{{ url_for('index') }}" method="get">
@@ -36,6 +37,7 @@
      <div class="content">
         <form action="{{ url_for('campaigns') }}" method="post">
             <input type="text" name="camp_name" placeholder="name" autofocus autocomplete="off">
+            <input type="number" name="budget" placeholder="budget" autocomplete="off">
             <button type="submit">ADD</button>
             <input type="hidden" name="id" value="{{id}}">
             <input type="hidden" name="name" value="{{name}}">

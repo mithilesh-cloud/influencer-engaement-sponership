@@ -35,7 +35,8 @@ data.execute("""
              create table if not exists campaigns(
               id INTEGER NOT NULL PRIMARY KEY,
               name TEXT NOT NULL,
-              hosted_by INTEGER NOT NULL
+              hosted_by INTEGER NOT NULL,
+              budget INTEGER NOT NULL
               );
              """)
 data.execute("""
@@ -93,9 +94,21 @@ def dashboard():
     if len(username) > 10:
       username = username[0:9]
       username = username + ".."
-    
-    for row in rows:   # dont know why isnt it working without loop
+    for row in rows:  
+      id = row[2]# dont know why isnt it working without loop
       if 'logged_in' in session or (row[0] == request.form["password"]):
+        if 'reject' in request.form:
+          camp_id = request.form['reject']
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
+          data.commit()
+        if 'accept' in request.form:
+          camp_id = request.form['accept']
+          print(camp_id)
+          cursor.execute("insert into doing(id,campaign_id) values(?,?)",(id,camp_id))
+          data.commit()
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
+          data.commit()
+          
         if 'flag2' in request.form:
           if 'file' not in request.files:
             return 'No file part'
@@ -106,7 +119,6 @@ def dashboard():
             return 'No selected file'
             
           if file and allowed_file(file.filename):
-              print("yes")
               file_content = file.read()
               cursor.execute('delete from images where id = ?',(request.form['id'],))
               data.commit()
@@ -128,7 +140,7 @@ def dashboard():
           cursor.execute('insert into bios(id,bio) values (?,?)',(row[2],bio_edit,))
           data.commit()
         session['logged_in'] = True
-        id = row[2]
+        
         if row[1] == "admin":
           return render_template("admin_dashboard.html",name=username)
         if row[1] == "influencer":
@@ -154,10 +166,10 @@ def dashboard():
               base64_encoded_data = base64.b64encode(binary_data)
               encoded_image = base64_encoded_data.decode('utf-8')
           data_camp=[]
-          cursor.execute('Select name from campaigns where id = (select campaign_id from doing where id = ?)',(row[2],))
+          cursor.execute('Select name from campaigns where id IN (select campaign_id from doing where id = ?)',(row[2],))
           data_camp = cursor.fetchall()
           data_requests=[]
-          cursor.execute('Select name from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
+          cursor.execute('Select name,id from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
           data_requests =cursor.fetchall()
           bio = "NO BIO"
           cursor.execute('Select bio from bios where id = ?',(row[2],))
@@ -185,10 +197,11 @@ def campaigns():
   name= request.form["name"]
   if request.form['flag'] == "true":
     camp_name = request.form["camp_name"]
+    budget = request.form["budget"]
     cursor.execute("""
-                   insert into campaigns("name","hosted_by")
-                   values(?,?);
-                   """,(camp_name,id))
+                   insert into campaigns("name","hosted_by","budget")
+                   values(?,?,?);
+                   """,(camp_name,id,budget))
     data.commit()
   data_camp=[]
   cursor.execute("select name from campaigns where hosted_by = ?",(id,))
@@ -196,27 +209,28 @@ def campaigns():
   return render_template("campaigns.html",id=id,name=name,data=data_camp)
 
 
-@app.route("/find",methods=['GET'])
+@app.route("/find",methods=['POST'])
 def find():
-  data=[]
+  data_camp=[]
   cursor.execute('SELECT name FROM campaigns')
-  column1 = cursor.fetchall()
-  cursor.execute('SELECT username FROM users where role = ?',('influencer',))
-  column2 = cursor.fetchall()
-  for index in range(len(column1)):
-      column1[index] = (column1[index][0] + " (campaign)",) + column1[index][1:]
-  for index in range(len(column2)):
-      column2[index] = (column2[index][0] + " (influencer)",) + column2[index][1:]
-      
-  data = column1 + column2
+  data_camp = cursor.fetchall()
 
   random.shuffle(data)
   if session['logged_in']:
-    return render_template("find.html",data=data)
+    return render_template("find.html",data=data_camp)
   else:
     return redirect("/")
   
-
+@app.route("/view_camp",methods=['POST'])
+def view_camp():
+  camp_id = request.form['camp_id']
+  username = request.form['username']
+  id = request.form['id']
+  data_camp=[]
+  cursor.execute("select * from campaigns where id = ?",(camp_id,))
+  data = cursor.fetchall()
+  
+  return render_template("view_camp.html",data=data_camp,name=username,id=id)
 
 app.run()
 

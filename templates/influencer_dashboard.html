@@ -8,11 +8,14 @@
 </head>
 <body>
     <div class="menu">
+        <div class="name-dashboard">
         <h1 class="name">{{name.capitalize()}}'s </h1><br><h1>Dashboard  </h1><br>
+        </div>
         <button class="active">Profile</button>
         <br>
-        <form action="{{ url_for('find') }}" method="get">
+        <form action="{{ url_for('find') }}" method="post">
             <button type="submit">Find</button>
+            <input type="hidden" name="name" value="{{name}}">
         </form>
         <form action="{{ url_for('index') }}" method="get">
             <button type="submit">Stats</button>
@@ -22,6 +25,7 @@
         </form>
     </div>
      <hr>
+     <hr style="height:0px;width:0px;position:static;">
      <div class="content">
         <div class="image">
             <img src="data:image/png;base64,{{ image }}" alt="image">
@@ -50,7 +54,7 @@
         <div class="active_ads">
             <h4>Active Campaigns</h4>
             {% for i in data %}
-            <form action="{{url_for('index')}}" method="get">
+            <form action="{{url_for('view_camp')}}" method="post">
                 <button type="submit">{{i[0]}}</button>
             </form>
             {% endfor %}
@@ -62,14 +66,23 @@
             <h4>Requests</h4>
                 {% for i in data_requests %}
                 <div class="request">
-                <form action="{{url_for('index')}}" method="get"  style="width:100%">
+                <form action="{{url_for('view_camp')}}" method="post"  style="width:100%">
                     <button type="submit">{{i[0]}}</button>
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="username" value="{{name}}">
+                    <input type="hidden" name="camp_id" value="{{i[1]}}">
                 </form>
-                <form action="{{url_for('index')}}" method="get" style="width:fit-content; display:inline;">
+                <form action="{{url_for('dashboard')}}" method="post" style="width:fit-content; display:inline;">
                     <button type="submit" style="width:fit-content; display:inline;">Accept</button>
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="username" value="{{name}}">
+                    <input type="hidden" name="accept" value="{{i[1]}}">
                 </form>
-                <form action="{{url_for('index')}}" method="get" style="width:fit-content; display:inline;">
+                <form action="{{url_for('dashboard')}}" method="post" style="width:fit-content; display:inline;">
                     <button type="submit" style="width:fit-content;display:inline;" class="log_out_button">Reject</button>
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="username" value="{{name}}">
+                    <input type="hidden" name="reject" value="{{i[1]}}">
                 </form>
                 </div>
                 {% endfor %}
