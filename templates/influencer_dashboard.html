@@ -34,7 +34,7 @@
             <h4>Edit</h4>
             <form action="{{url_for('dashboard')}}" method="post" enctype="multipart/form-data">
                 <input type="file" name="file" id="file">
-                <button type="submit">Upload</button>
+                <button type="submit" >Upload</button>
                 <input type="hidden" name="id" value="{{id}}">
                 <input type="hidden" name="username" value="{{name}}">
                 <input type="hidden" name="flag2">
@@ -44,10 +44,11 @@
             <h4>Your Rating: {{rating}}</h4>
         </div>
         <div class="rating_board">
-            <h4>Your Bio: {{bio}}</h4>
+            <h4>Your Bio: </h4>{{bio}}<br>
             <form action="{{url_for('dashboard')}}" method="post">
                 <input type="text" name="edit" placeholder="Change Bio">
-                <button type="submit">Edit</button>
+                <br>
+                <button type="submit" style="background-color: #FCEBB6; autocomplete="off"">Edit</button>
                 <input type="hidden" name="id" value="{{id}}">
                 <input type="hidden" name="username" value="{{name}}">
             </form>

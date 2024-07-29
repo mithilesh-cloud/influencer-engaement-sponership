@@ -116,6 +116,16 @@ def dashboard():
           data.commit()
           cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
           data.commit()
+        if 'reject2' in request.form:
+          camp_id = request.form['reject']
+          cursor.execute("delete from camp_requests where from_id = ? and to_id = ? ",(camp_id,id))
+          data.commit()
+        if 'accept2' in request.form:
+          camp_id = request.form['accept']
+          cursor.execute("insert into doing(id,campaign_id) values(?,?)",(id,camp_id))
+          data.commit()
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
+          data.commit()
           
         if 'flag2' in request.form:
           if 'file' not in request.files:
@@ -189,12 +199,27 @@ def dashboard():
           return render_template("influencer_dashboard.html",name=username,rating=rating,image=encoded_image,id=id,data=data_camp,data_requests = data_requests,bio=bio)
         if row[1] == "sponsor":
           active=[]
-          cursor.execute('Select name from campaigns where hosted_by = ? ',(row[2],))
+          cursor.execute('Select name,id from campaigns where hosted_by = ? ',(row[2],))
           active = cursor.fetchall()
           requests=[]
-          cursor.execute('Select name from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
-          requests =cursor.fetchall()
+          cursor.execute("""
+                          SELECT 
+                              u.username,
+                              c.name AS campaign_name
+                          FROM 
+                              camp_requests cr
+                          JOIN 
+                              users u ON cr.from_id = u.id
+                          JOIN 
+                              campaigns c ON cr.to_id = c.id
+                          WHERE 
+                              c.hosted_by = ?;
+
+                        """
+                         ,(row[2],))
           
+          requests =cursor.fetchall()
+          print(requests)
             
           return render_template("sponsor_dashboard.html",name=username,id=id,active=active,requests = requests)
   return "<h1>Wrong username or password.</h1>"
@@ -212,7 +237,7 @@ def campaigns():
                    """,(camp_name,id,budget))
     data.commit()
   data_camp=[]
-  cursor.execute("select name from campaigns where hosted_by = ?",(id,))
+  cursor.execute("select name,id from campaigns where hosted_by = ?",(id,))
   data_camp = cursor.fetchall()
   return render_template("campaigns.html",id=id,name=name,data=data_camp)
 
@@ -261,9 +286,15 @@ def view_camp():
   host_id = data_camp[0][2]
   cursor.execute("select username from users where id = ?",(host_id,))
   host = cursor.fetchall()
+  cursor.execute("select username from users where id = (select id from doing where campaign_id = ?)",(camp_id,))
+  inf=cursor.fetchall()
+  if inf == []:
+    inf = [["NOT ASSIGNED YET"]]
   
-  return render_template("view_camp.html",data=data_camp,name=username,id=id,host=host)
+  return render_template("view_camp.html",data=data_camp,name=username,id=id,host=host,inf=inf)
+
 
 app.run()
 
 data.close()
+

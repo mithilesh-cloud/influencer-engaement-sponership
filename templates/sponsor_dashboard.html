@@ -33,8 +33,11 @@
         <div class="active_ads">
             <h4>Active Campaigns</h4>
             {% for i in active %}
-            <form action="{{url_for('index')}}" method="get">
-                <button type="submit">{{i[0]}}</button>
+            <form action="{{url_for('view_camp')}}" method="post">
+                <button type="submit">{{i[0].capitalize()}}</button>
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="username" value="{{name}}">
+                <input type="hidden" name="camp_id" value="{{i[1]}}">
             </form>
             {% endfor %}
         </div>
@@ -44,8 +47,18 @@
         <div class = "requests">
             <h4>Requests</h4>
                 {% for i in requests %}
-                <form action="{{url_for('index')}}" method="get">
-                    <button type="submit">{{i[0]}}</button>
+                <button type="submit" class="active">{{i[0].capitalize()}} | {{i[1].capitalize()}}</button>
+                <form action="{{url_for('dashboard')}}" method="post" style="width:fit-content; display:inline;">
+                    <button type="submit" style="width:fit-content; display:inline;">Accept</button>
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="username" value="{{name}}">
+                    <input type="hidden" name="accept2" value="{{i[1]}}">
+                </form>
+                <form action="{{url_for('dashboard')}}" method="post" style="width:fit-content; display:inline;">
+                    <button type="submit" style="width:fit-content;display:inline;" class="log_out_button">Reject</button>
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="username" value="{{name}}">
+                    <input type="hidden" name="reject2" value="{{i[1]}}">
                 </form>
                 {% endfor %}
          </div>

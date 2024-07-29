@@ -14,9 +14,10 @@
         </div>
         <h2 style="color:#ffff">Campaign View</h2>
         <div class="board">
-        <p>Name:{{data[0][1]}}</p>
-        <p>Budget:{{data[0][3]}}</p>
+        <p>Name:{{data[0][1].capitalize()}}</p>
+        <p>Budget:₹{{data[0][3]}}</p>
         <p>Hosted by:{{host[0][0].capitalize()}}</p>
+        <p>Doing:{{inf[0][0].capitalize()}}</p>
         </div>
     </div>
 </body>
