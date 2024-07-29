@@ -28,8 +28,8 @@
         <h1 style="color: #ffff; justify-content: center;">Your Compaigns</h1>
         {% for i in data%}
         <div class="request">
-        <form action="{{ url_for('view_camp') }}" method="post">
-            <button type="submit" class="campaigns_button" style="width:100%">{{i[0].capitalize()}}</button>
+        <form action="{{ url_for('view_camp') }}" method="post" style="width: 100%;">
+            <button type="submit" class="campaigns_button">{{i[0].capitalize()}}</button>
             <input type="hidden" name="id" value="{{id}}">
             <input type="hidden" name="username" value="{{name}}">
             <input type="hidden" name="camp_id" value="{{i[1]}}">

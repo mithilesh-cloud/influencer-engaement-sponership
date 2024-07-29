@@ -17,7 +17,7 @@ def allowed_file(filename):
 data = sqlite3.connect("database.db", check_same_thread=False)
 data.execute("""
              create table if not exists users(
-             id INTEGER NOT NULL PRIMARY KEY,
+             id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
              username TEXT NOT NULL UNIQUE, 
              password TEXT NOT NULL, 
              role TEXT NOT NULL);
@@ -34,7 +34,7 @@ data.execute("""
              """)
 data.execute("""
              create table if not exists campaigns(
-              id INTEGER NOT NULL PRIMARY KEY,
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
               name TEXT NOT NULL,
               hosted_by INTEGER NOT NULL,
               budget INTEGER NOT NULL
@@ -42,21 +42,21 @@ data.execute("""
              """)
 data.execute("""
              create table if not exists images(
-              id INTEGER NOT NULL PRIMARY KEY,
+              id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
               image BLOB NOT NULL);
              """)
 data.execute("""
              create table if not exists requests(
                from_id INTEGER NOT NULL,
                to_id INTEGER NOT NULL,
-               PRIMARY KEY (from_id, to_id)
+               PRIMARY KEY (from_id, to_id) 
              );
              """)
 data.execute("""
              create table if not exists camp_requests(
                from_id INTEGER NOT NULL,
                to_id INTEGER NOT NULL,
-               PRIMARY KEY (from_id, to_id)
+               PRIMARY KEY (from_id, to_id) 
              );
              """)
 data.execute("""
