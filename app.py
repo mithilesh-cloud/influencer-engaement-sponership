@@ -78,12 +78,14 @@ def index():
     try:
       username= request.form["username"]
       password= request.form["password"]
-      bio = request.form["bio"]
+      
       role = request.form["role"]
       cursor.execute("insert into users(username,password,role) values(?,?,?)",(username,password,role,))
       data.commit()
-      cursor.execute("insert into bios(id,bio) values((select id from users where username = ?),?)",(username,bio,))
-      data.commit()
+      if role == "influencer":
+        bio = request.form["bio"]
+        cursor.execute("insert into bios(id,bio) values((select id from users where username = ?),?)",(username,bio,))
+        data.commit()
       return render_template("index.html",flag=False,flag2=True)
     except sqlite3.IntegrityError:
       return render_template("index.html",flag=True,flag2=False)
@@ -276,16 +278,16 @@ def find():
       flag="0"
     except sqlite3.IntegrityError:
       flag="1"
-    cursor.execute('SELECT name,id FROM campaigns where id NOT IN (select campaign_id from doing)')
+    cursor.execute('SELECT name,id FROM campaigns')
     data_camp = cursor.fetchall()
   elif 'flag' in request.form:
     search = request.form["search"]
     name = request.form["name"]
-    cursor.execute("select name,id from campaigns where id NOT IN (select campaign_id from doing) and name like ?",('%'+search+'%',))
+    cursor.execute("select name,id from campaigns where name like ?",('%'+search+'%',))
     data_camp = cursor.fetchall()
   else:
     name=request.form["name"]
-    cursor.execute('SELECT name,id FROM campaigns where id NOT IN (select campaign_id from doing)')
+    cursor.execute('SELECT name,id FROM campaigns ')
     data_camp = cursor.fetchall()
   
 

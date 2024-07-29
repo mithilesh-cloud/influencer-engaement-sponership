@@ -53,8 +53,8 @@
      </div>
      <div class="content">
         <form action="{{ url_for('campaigns') }}" method="post">
-            <input type="text" name="camp_name" placeholder="name" autofocus autocomplete="off">
-            <input type="number" name="budget" placeholder="budget(₹)" autocomplete="off">
+            <input type="text" name="camp_name" placeholder="name" autofocus autocomplete="off" required>
+            <input type="number" name="budget" placeholder="budget(₹)" autocomplete="off" required>
             <button type="submit">ADD</button>
             <input type="hidden" name="id" value="{{id}}">
             <input type="hidden" name="name" value="{{name}}">
