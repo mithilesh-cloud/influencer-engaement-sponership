@@ -1,13 +1,13 @@
-from sys import exception
-from urllib import response
 from flask import Flask, redirect,render_template,request,session
-from requests import post
+from flask_session import Session
 import sqlite3
 import base64
-import random
 
 app = Flask(__name__)
 app.secret_key = 'surchi'
+app.config['SESSION_PERMANENT'] = False
+app.config['SESSION_TYPE'] = "filesystem"
+Session(app)
 
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 
@@ -65,12 +65,16 @@ data.execute("""
               bio TEXT NOT NULL);
              """)
 cursor = data.cursor()
-  
+
+
 
 
 @app.route('/',methods=["GET","POST"])
 def index():
   if request.method == "POST":
+    if 'log_out' in request.form:
+      session.clear()
+      return redirect("/")
     try:
       username= request.form["username"]
       password= request.form["password"]
@@ -96,6 +100,8 @@ def register_spo():
 @app.route('/dashboard',methods=["GET","POST"])
 def dashboard():
   if request.method == "POST":
+    if 'log_in' in request.form:
+      session.clear()
     id = 0
     username= request.form["username"]
     cursor.execute('SELECT password,role,id FROM users where username = ?',(username,))
@@ -105,26 +111,31 @@ def dashboard():
       username = username + ".."
     for row in rows:  
       id = row[2]# dont know why isnt it working without loop
-      if 'logged_in' in session or (row[0] == request.form["password"]):
+      if username in session or (row[0] == request.form["password"]):
+
+        session[username] = True
         if 'reject' in request.form:
           camp_id = request.form['reject']
-          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(id,camp_id))
           data.commit()
         if 'accept' in request.form:
           camp_id = request.form['accept']
           cursor.execute("insert into doing(id,campaign_id) values(?,?)",(id,camp_id))
           data.commit()
-          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(id,camp_id))
           data.commit()
         if 'reject2' in request.form:
-          camp_id = request.form['reject']
-          cursor.execute("delete from camp_requests where from_id = ? and to_id = ? ",(camp_id,id))
+          print("yes")
+          camp_id = request.form['reject2']
+          inf_id = request.form['inf_id']
+          cursor.execute("delete from camp_requests where from_id = ? and to_id = ? ",(inf_id,camp_id))
           data.commit()
         if 'accept2' in request.form:
-          camp_id = request.form['accept']
-          cursor.execute("insert into doing(id,campaign_id) values(?,?)",(id,camp_id))
+          camp_id = request.form['accept2']
+          inf_id = request.form['inf_id']
+          cursor.execute("insert into doing(id,campaign_id) values(?,?)",(inf_id,camp_id))
           data.commit()
-          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
+          cursor.execute("delete from camp_requests where from_id = ? and to_id = ? ",(inf_id,camp_id))
           data.commit()
           
         if 'flag2' in request.form:
@@ -157,7 +168,7 @@ def dashboard():
           data.commit()
           cursor.execute('insert into bios(id,bio) values (?,?)',(row[2],bio_edit,))
           data.commit()
-        session['logged_in'] = True
+        
         
         if row[1] == "admin":
           return render_template("admin_dashboard.html",name=username)
@@ -199,13 +210,15 @@ def dashboard():
           return render_template("influencer_dashboard.html",name=username,rating=rating,image=encoded_image,id=id,data=data_camp,data_requests = data_requests,bio=bio)
         if row[1] == "sponsor":
           active=[]
-          cursor.execute('Select name,id from campaigns where hosted_by = ? ',(row[2],))
+          cursor.execute('Select name,id from campaigns where hosted_by = ?  and id in (select campaign_id from doing)',(row[2],))
           active = cursor.fetchall()
           requests=[]
           cursor.execute("""
                           SELECT 
                               u.username,
-                              c.name AS campaign_name
+                              cr.from_id,
+                              c.name AS campaign_name,
+                              c.id
                           FROM 
                               camp_requests cr
                           JOIN 
@@ -219,8 +232,6 @@ def dashboard():
                          ,(row[2],))
           
           requests =cursor.fetchall()
-          print(requests)
-            
           return render_template("sponsor_dashboard.html",name=username,id=id,active=active,requests = requests)
   return "<h1>Wrong username or password.</h1>"
 
@@ -228,6 +239,14 @@ def dashboard():
 def campaigns():
   id = request.form["id"]
   name= request.form["name"]
+  if 'remove' in request.form:
+    camp_id = request.form["camp_id"]
+    cursor.execute("delete from campaigns where id =?",(camp_id,))
+    data.commit()
+    data_camp=[]
+    cursor.execute("select name,id from campaigns where hosted_by = ?",(id,))
+    data_camp = cursor.fetchall()
+    return render_template("campaigns.html",id=id,name=name,data=data_camp)
   if request.form['flag'] == "true":
     camp_name = request.form["camp_name"]
     budget = request.form["budget"]
@@ -257,20 +276,20 @@ def find():
       flag="0"
     except sqlite3.IntegrityError:
       flag="1"
-    cursor.execute('SELECT name,id FROM campaigns')
+    cursor.execute('SELECT name,id FROM campaigns where id NOT IN (select campaign_id from doing)')
     data_camp = cursor.fetchall()
   elif 'flag' in request.form:
     search = request.form["search"]
     name = request.form["name"]
-    cursor.execute("select name,id from campaigns where name like ?",('%'+search+'%',))
+    cursor.execute("select name,id from campaigns where id NOT IN (select campaign_id from doing) and name like ?",('%'+search+'%',))
     data_camp = cursor.fetchall()
   else:
     name=request.form["name"]
-    cursor.execute('SELECT name,id FROM campaigns')
+    cursor.execute('SELECT name,id FROM campaigns where id NOT IN (select campaign_id from doing)')
     data_camp = cursor.fetchall()
   
 
-  if session['logged_in']:
+  if session[name]:
     return render_template("find.html",data=data_camp,name=name,id=id,flag=flag)
   else:
     return redirect("/")
@@ -292,6 +311,40 @@ def view_camp():
     inf = [["NOT ASSIGNED YET"]]
   
   return render_template("view_camp.html",data=data_camp,name=username,id=id,host=host,inf=inf)
+
+@app.route("/find_infl",methods=['POST'])
+def find_infl():
+  flag= "-1"
+  name = ""
+  id = request.form['id']
+  data_camp=[]
+  camp_id=request.form['camp_id']
+  if 'request' in request.form:
+    name = request.form["username"]
+    try:
+      inf_id =request.form["inf_id"]
+      cursor.execute("insert into requests(from_id,to_id) values(?,?)",(camp_id,inf_id))
+      data.commit()
+      flag="0"
+    except sqlite3.IntegrityError:
+      flag="1"
+    cursor.execute('SELECT username,id FROM users where role = ?',('influencer',))
+    data_camp = cursor.fetchall()
+  elif 'flag' in request.form:
+    search = request.form["search"]
+    name = request.form["username"]
+    cursor.execute("select username,id from users where username like ? and role = ?",('%'+search+'%','influencer'))
+    data_camp = cursor.fetchall()
+  else:
+    name=request.form["username"]
+    cursor.execute('SELECT username,id FROM users where role = ?',('influencer',))
+    data_camp = cursor.fetchall()
+  
+
+  if session[name]:
+    return render_template("find_infl.html",data=data_camp,name=name,id=id,flag=flag,camp_id=camp_id)
+  else:
+    return redirect("/")
 
 
 app.run()

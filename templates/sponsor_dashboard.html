@@ -11,17 +11,14 @@
         <h1 class="name">CNNCT💚<br><br>{{name.capitalize()}}'s </h1><br><h1>Dashboard  </h1><br>
         <button class="active">Profile</button>
         <br>
-        <form action="{{ url_for('find') }}" method="get">
-            <button type="submit">Find</button>
-        </form>
-        <form action="{{ url_for('index') }}" method="get">
-            <button type="submit">Stats</button>
-        </form>
         <form action="{{ url_for('campaigns') }}" method="post">
             <button type="submit">Campaigns</button>
             <input type="hidden" name="id" value="{{id}}">
             <input type="hidden" name="name" value="{{name}}">
             <input type="hidden" name="flag" value="false">
+        </form>
+        <form action="{{ url_for('index') }}" method="get">
+            <button type="submit">Stats</button>
         </form>
         <form action="{{ url_for('index') }}" method="get">
             <button type="submit" class="log_out_button">Logout</button>
@@ -47,18 +44,20 @@
         <div class = "requests">
             <h4>Requests</h4>
                 {% for i in requests %}
-                <button type="submit" class="active">{{i[0].capitalize()}} | {{i[1].capitalize()}}</button>
+                <button type="submit" class="active">{{i[0].capitalize()}} | {{i[2].capitalize()}}</button>
                 <form action="{{url_for('dashboard')}}" method="post" style="width:fit-content; display:inline;">
                     <button type="submit" style="width:fit-content; display:inline;">Accept</button>
                     <input type="hidden" name="id" value="{{id}}">
                     <input type="hidden" name="username" value="{{name}}">
-                    <input type="hidden" name="accept2" value="{{i[1]}}">
+                    <input type="hidden" name="accept2" value="{{i[3]}}">
+                    <input type="hidden" name="inf_id" value="{{i[1]}}">
                 </form>
                 <form action="{{url_for('dashboard')}}" method="post" style="width:fit-content; display:inline;">
                     <button type="submit" style="width:fit-content;display:inline;" class="log_out_button">Reject</button>
                     <input type="hidden" name="id" value="{{id}}">
                     <input type="hidden" name="username" value="{{name}}">
-                    <input type="hidden" name="reject2" value="{{i[1]}}">
+                    <input type="hidden" name="reject2" value="{{i[3]}}">
+                    <input type="hidden" name="inf_id" value="{{i[1]}}">
                 </form>
                 {% endfor %}
          </div>
