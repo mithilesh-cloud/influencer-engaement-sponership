@@ -20,8 +20,10 @@
             <input type="hidden" name="name" value="{{name}}">
             <input type="hidden" name="flag" value="false">
         </form>
-        <form action="{{ url_for('index') }}" method="get">
+        <form action="{{ url_for('stats') }}" method="post">
             <button type="submit">Stats</button>
+            <input type="hidden" name="name" value="{{name}}">
+            <input type="hidden" name="id" value="{{id}}">
         </form>
         <form action="{{ url_for('index') }}" method="get">
             <button type="submit" class="log_out_button">Logout</button>

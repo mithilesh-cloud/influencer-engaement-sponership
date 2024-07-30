@@ -37,6 +37,12 @@ data.execute("""
               campaign_id INTEGER NOT NULL);
              """)
 data.execute("""
+             create table if not exists all_campaigns(
+              id INTEGER NOT NULL UNIQUE,
+              name TEXT NOT NULL,
+              hosted_by TEXT NOT NULL);
+             """)
+data.execute("""
              create table if not exists completed(
               id INTEGER NOT NULL ,
               campaign_id INTEGER NOT NULL);
@@ -80,6 +86,11 @@ data.execute("""
               id INTEGER NOT NULL,
               bio TEXT NOT NULL);
              """)
+data.execute("""
+             create table if not exists expense(
+               camp_id INTEGER NOT NULL,
+               expense INTEGER NOT NULL
+             );""")
 cursor = data.cursor()
 
 
@@ -145,21 +156,22 @@ def dashboard():
             cursor.execute("""UPDATE total_requests
                         SET campaigns = campaigns + 1
                         WHERE id = ?;""",(id,))
+            data.commit()
             cursor.execute("""UPDATE total_requests
                         SET campaigns = campaigns + 1
-                        WHERE id = (select hosted_by from campaigns where id = ?);""",(camp_id,))
-            data.commit()
+                        WHERE id = (select hosted_by from campaigns where id = ?);""",(camp_id))
+            cursor.execute("""Update expense set expense = expense + (select budget from campaigns where id = ?) where camp_id = ?""",(camp_id,camp_id))
           except sqlite3.IntegrityError:
             pass
         if 'reject' in request.form:
           camp_id = request.form['reject']
-          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(id,camp_id))
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
           data.commit()
         if 'accept' in request.form:
           camp_id = request.form['accept']
           cursor.execute("insert into doing(id,campaign_id) values(?,?)",(id,camp_id))
           data.commit()
-          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(id,camp_id))
+          cursor.execute("delete from requests where from_id = ? and to_id = ? ",(camp_id,id))
           data.commit()
         if 'reject2' in request.form:
           camp_id = request.form['reject2']
@@ -294,7 +306,15 @@ def campaigns():
                    insert into campaigns("name","hosted_by","budget")
                    values(?,?,?);
                    """,(camp_name,id,budget))
+    cursor.execute("""
+                   insert into all_campaigns("id","name","hosted_by")
+                   values((select id from campaigns where name = ?),?,?);
+                   """,(camp_name,camp_name,id))
     data.commit()
+    cursor.execute("""
+                   insert into expense(camp_id,expense)
+                   values((select id from campaigns where name = ?),0);
+                   """,(camp_name,))
   data_camp=[]
   cursor.execute("select name,id from campaigns where hosted_by = ?",(id,))
   data_camp = cursor.fetchall()
@@ -314,7 +334,7 @@ def find():
       cursor.execute("insert into camp_requests(from_id,to_id) values(?,?)",(id,camp_id))
       cursor.execute("""UPDATE total_requests
                         SET requests = requests + 1
-                        WHERE id = (select hosted_by from camapagins where id = ?);""",(camp_id,))
+                        WHERE id = (select hosted_by from campaigns where id = ?);""",(camp_id,))
       data.commit()
       flag="0"
     except sqlite3.IntegrityError:
@@ -429,7 +449,6 @@ def get_user_stats(user_id, role):
         }
 
     elif role == 'sponsor':
-      # Count the number of influencers associated with the sponsor's campaigns
       cursor.execute("""
           SELECT COUNT(DISTINCT d.id) 
           FROM doing d
@@ -444,15 +463,17 @@ def get_user_stats(user_id, role):
       except TypeError:
         pass
 
+
+
       cursor.execute("""
-        SELECT c.id AS campaign_id, SUM(c.budget) AS total_spent
-        FROM campaigns c
-        JOIN completed comp ON c.id = comp.campaign_id
-        WHERE c.hosted_by = ?
-        GROUP BY c.id
+        select camp_id,expense from expense where camp_id IN (select id from all_campaigns where hosted_by =?)
         """, (user_id,))
       
       total_spent = cursor.fetchall()
+      total_spent_name = []
+      for i in total_spent:
+        cursor.execute("select name from all_campaigns where id = ?",(i[0],))
+        total_spent_name.append((cursor.fetchall()[0][0],i[1]))
       print(total_spent)
       cursor.execute("SELECT campaigns FROM total_requests WHERE id = ?", (user_id,))
       num_campaigns = cursor.fetchone()[0]
@@ -461,7 +482,7 @@ def get_user_stats(user_id, role):
           'Number of Influencers': num_influencers,
           'Total Requests': num_requests,
           'Total Campaigns': num_campaigns
-      },total_spent]
+      },total_spent_name]
       print(stats)
 
 
@@ -518,18 +539,25 @@ def plot_stats(stats, user_role):
 
     elif user_role == 'sponsor':
         ratings_dist = stats
-        if not ratings_dist:
-            plt.figure(figsize=(10, 6))
-            plt.text(0.5, 0.5, 'No Data Available', fontsize=20, ha='center', va='center', color='gray')
-            plt.xlabel('No Campaigns')
-            plt.ylabel('No Campaigns')
-            plt.title('Expense Distribution')
-        else:
-            ratings_labels = [str(r[0]) for r in ratings_dist]
-            ratings_values = [r[1] for r in ratings_dist]
-            plt.pie(ratings_values, labels=ratings_labels, autopct='%1.1f%%', startangle=140, wedgeprops=dict(width=0.3))
-            plt.title('Expense Distribution')
-            plt.gca().set_aspect('equal') 
+        try:
+          if not ratings_dist:
+              plt.figure(figsize=(10, 6))
+              plt.text(0.5, 0.5, 'No Data Available', fontsize=20, ha='center', va='center', color='gray')
+              plt.xlabel('No Campaigns')
+              plt.ylabel('No Campaigns')
+              plt.title('Expense Distribution')
+          else:
+              ratings_labels = [str(r[0]) for r in ratings_dist]
+              ratings_values = [r[1] for r in ratings_dist]
+              plt.pie(ratings_values, labels=ratings_labels, autopct='%1.1f%%', startangle=140, wedgeprops=dict(width=0.3))
+              plt.title('Expense Distribution')
+              plt.gca().set_aspect('equal') 
+        except:
+          plt.figure(figsize=(10, 6))
+          plt.text(0.5, 0.5, 'No Data Available', fontsize=20, ha='center', va='center', color='gray')
+          plt.xlabel('No Campaigns')
+          plt.ylabel('No Campaigns')
+          plt.title('Expense Distribution')
 
     elif user_role == 'influencer':
 
