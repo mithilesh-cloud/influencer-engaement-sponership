@@ -151,7 +151,16 @@ def dashboard():
     username= request.form["username"]
     cursor.execute('SELECT password,role,id FROM users where username = ?',(username,))
     rows = cursor.fetchall()
-    for row in rows:  
+    for row in rows:
+      if row[1] == "admin":
+        name = username
+        cursor.execute("select * from campaigns where name not in (select camp_name from flagged_campaigns) and id in (select campaign_id from doing)")
+        data_admin = cursor.fetchall()
+        cursor.execute("select * from flagged_users")
+        flagged_users = cursor.fetchall()
+        cursor.execute("select * from flagged_campaigns")
+        flagged_campaigns = cursor.fetchall()
+        return render_template("admin_dashboard.html",data=data_admin,flagged_users=flagged_users,flagged_campaigns=flagged_campaigns,name=name)
       id = row[2]# dont know why isnt it working without loop
       if username in session or (row[0] == request.form["password"]):
 
@@ -235,7 +244,7 @@ def dashboard():
           flagged_users = cursor.fetchall()
           cursor.execute("select * from flagged_campaigns")
           flagged_campaigns = cursor.fetchall()
-          return render_template("admin_dashboard.html",data=data_admin,name=username,id=id,flagged_users=flagged_users,flagged_campaigns=flagged_campaigns)
+          return render_template("admin_dashboard.html",data=data_admin,flagged_users=flagged_users,flagged_campaigns=flagged_campaigns)
         if row[1] == "influencer":
           cursor.execute('Select AVG(rating) from ratings where id = ?',(row[2],))
           rating_rows =cursor.fetchall()
@@ -620,7 +629,45 @@ def stats():
             return "No stats found for the user."
     return "Invalid user ID or name."
 
+@app.route("/find_adm",methods=['POST'])
+def find_adm():
+  name=request.form["name"]
+  data_camp=[]
+  data_inf=[]
+  if 'flag' in request.form:
+    if 'inf_id' in request.form:
+      id = request.form["inf_id"]
+      cursor.execute("insert into flagged_users(id,username) values(?,(select username from users where id = ?))",(id,id))
+      data.commit()
+      cursor.execute("update users set password = ? where id = ?",("dsafhkadaf",id))
+      data.commit()
+    if 'camp_id' in request.form:
+      id = request.form["camp_id"]
+      cursor.execute("insert into flagged_campaigns(id,camp_name) values(?,(select name from campaigns where id = ?))",(id,id))
+      data.commit()
+      cursor.execute("delete from campaigns where id = ?",(id,))
+      data.commit()
+    cursor.execute('SELECT name,id FROM all_campaigns where id not in (select id from flagged_campaigns) ')
+    data_camp = cursor.fetchall()
+    cursor.execute('SELECT username,id FROM users where id not in (select id from flagged_users)')
+    data_inf = cursor.fetchall()
+  elif 'search' in request.form:
+    search = request.form["search"]
+    cursor.execute("select name,id from campaigns where name like ?",('%'+search+'%',))
+    data_camp = cursor.fetchall()
+    cursor.execute('SELECT username,id FROM users where username like ? ',('%'+search+'%',))
+    data_inf = cursor.fetchall()
+    
+  else:
+    cursor.execute('SELECT name,id FROM all_campaigns where id not in (select id from flagged_campaigns)')
+    data_camp = cursor.fetchall()
+    cursor.execute('SELECT username,id FROM users where id not in (select id from flagged_users) ')
+    data_inf = cursor.fetchall()
+  
 
+  return render_template("find_adm.html",campaigns=data_camp,influencers=data_inf,name=name)
+
+  
 
 
 app.run()
