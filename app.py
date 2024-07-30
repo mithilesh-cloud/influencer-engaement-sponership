@@ -25,6 +25,16 @@ data.execute("""
              role TEXT NOT NULL);
              """)
 data.execute("""
+             create table if not exists flagged_users(
+             id INTEGER NOT NULL ,
+             username TEXT NOT NULL);
+             """)
+data.execute("""
+             create table if not exists flagged_campaigns(
+             id INTEGER NOT NULL ,
+             camp_name TEXT NOT NULL);
+             """)
+data.execute("""
              create table if not exists ratings(
              id INTEGER NOT NULL,
              rating INTEGER NOT NULL,
@@ -94,6 +104,11 @@ data.execute("""
 cursor = data.cursor()
 
 
+try:
+  cursor.execute("insert into users (id,username,password,role) values(?,?,?,?)",(1,"Admin",'myhero12','admin'))
+  data.commit()
+except sqlite3.IntegrityError:
+  pass
 
 
 @app.route('/',methods=["GET","POST"])
@@ -132,15 +147,10 @@ def register_spo():
 @app.route('/dashboard',methods=["GET","POST"])
 def dashboard():
   if request.method == "POST":
-    if 'log_in' in request.form:
-      session.clear()
     id = 0
     username= request.form["username"]
     cursor.execute('SELECT password,role,id FROM users where username = ?',(username,))
     rows = cursor.fetchall()
-    if len(username) > 8:
-      username = username[0:5]
-      username = username + ".."
     for row in rows:  
       id = row[2]# dont know why isnt it working without loop
       if username in session or (row[0] == request.form["password"]):
@@ -219,7 +229,13 @@ def dashboard():
         
         
         if row[1] == "admin":
-          return render_template("admin_dashboard.html",name=username)
+          cursor.execute("select * from all_campaigns")
+          data_admin = cursor.fetchall()
+          cursor.execute("select * from flagged_users")
+          flagged_users = cursor.fetchall()
+          cursor.execute("select * from flagged_campaigns")
+          flagged_campaigns = cursor.fetchall()
+          return render_template("admin_dashboard.html",data=data_admin,name=username,id=id,flagged_users=flagged_users,flagged_campaigns=flagged_campaigns)
         if row[1] == "influencer":
           cursor.execute('Select AVG(rating) from ratings where id = ?',(row[2],))
           rating_rows =cursor.fetchall()
@@ -283,8 +299,9 @@ def dashboard():
                         """
                          ,(row[2],))
           
-          requests =cursor.fetchall()
-          return render_template("sponsor_dashboard.html",name=username,id=id,active=active,requests = requests)
+        requests =cursor.fetchall()
+        
+        return render_template("sponsor_dashboard.html",name=username,id=id,active=active,requests = requests)
   return "<h1>Wrong username or password.</h1>"
 
 @app.route('/campaigns', methods=['POST'])
