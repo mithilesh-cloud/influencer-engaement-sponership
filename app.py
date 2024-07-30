@@ -98,12 +98,12 @@ def index():
       role = request.form["role"]
       cursor.execute("insert into users(username,password,role) values(?,?,?)",(username,password,role,))
       data.commit()
+      cursor.execute("""INSERT INTO total_requests (id,requests,campaigns)
+                  VALUES ((select id from users where username=?),0,0)""",(username,))
       if role == "influencer":
         bio = request.form["bio"]
         cursor.execute("insert into bios(id,bio) values((select id from users where username = ?),?)",(username,bio,))
         data.commit()
-        cursor.execute("""INSERT INTO total_requests (id,requests,campaigns)
-                          VALUES ((select id from users where username=?),0,0)""",(username,))
         data.commit()
       return render_template("index.html",flag=False,flag2=True)
     except sqlite3.IntegrityError:
@@ -145,6 +145,9 @@ def dashboard():
             cursor.execute("""UPDATE total_requests
                         SET campaigns = campaigns + 1
                         WHERE id = ?;""",(id,))
+            cursor.execute("""UPDATE total_requests
+                        SET campaigns = campaigns + 1
+                        WHERE id = (select hosted_by from campaigns where id = ?);""",(camp_id,))
             data.commit()
           except sqlite3.IntegrityError:
             pass
@@ -309,6 +312,9 @@ def find():
     camp_id = request.form['request']
     try:
       cursor.execute("insert into camp_requests(from_id,to_id) values(?,?)",(id,camp_id))
+      cursor.execute("""UPDATE total_requests
+                        SET requests = requests + 1
+                        WHERE id = (select hosted_by from camapagins where id = ?);""",(camp_id,))
       data.commit()
       flag="0"
     except sqlite3.IntegrityError:
@@ -423,10 +429,6 @@ def get_user_stats(user_id, role):
         }
 
     elif role == 'sponsor':
-    # Fetch campaigns hosted by the sponsor
-      cursor.execute("SELECT name, budget FROM campaigns WHERE hosted_by = ?", (user_id,))
-      campaigns = cursor.fetchall()
-
       # Count the number of influencers associated with the sponsor's campaigns
       cursor.execute("""
           SELECT COUNT(DISTINCT d.id) 
@@ -436,27 +438,12 @@ def get_user_stats(user_id, role):
       """, (user_id,))
       num_influencers = cursor.fetchone()[0]
 
-      # Calculate the average rating given to the sponsor
-      cursor.execute("""
-          SELECT AVG(r.rating) 
-          FROM ratings r
-          WHERE r.id IN (SELECT id FROM campaigns WHERE hosted_by = ?)
-      """, (user_id,))
-      avg_rating = cursor.fetchone()[0]
+      try:
+        cursor.execute("SELECT requests FROM total_requests WHERE id = ?", (user_id,))
+        num_requests = cursor.fetchone()[0]
+      except TypeError:
+        pass
 
-      # Fetch number of requests sent and received
-      cursor.execute("""
-          SELECT
-              (SELECT COUNT(*) FROM requests WHERE from_id = ?) AS requests_sent,
-              (SELECT COUNT(*) FROM requests WHERE to_id = ?) AS requests_received
-      """, (user_id, user_id))
-      requests_sent, requests_received = cursor.fetchone()
-
-      # Fetch total requests and campaigns from total_requests
-      cursor.execute("SELECT requests, campaigns FROM total_requests WHERE id = ?", (user_id,))
-      total_requests_data = cursor.fetchone()
-      total_requests = total_requests_data[0] if total_requests_data else 0
-      total_campaigns = total_requests_data[1] if total_requests_data else 0
       cursor.execute("""
         SELECT c.id AS campaign_id, SUM(c.budget) AS total_spent
         FROM campaigns c
@@ -464,18 +451,18 @@ def get_user_stats(user_id, role):
         WHERE c.hosted_by = ?
         GROUP BY c.id
         """, (user_id,))
+      
       total_spent = cursor.fetchall()
       print(total_spent)
+      cursor.execute("SELECT campaigns FROM total_requests WHERE id = ?", (user_id,))
+      num_campaigns = cursor.fetchone()[0]
 
       stats = [{
-          'Campaigns': campaigns,
           'Number of Influencers': num_influencers,
-          'Average Rating': avg_rating,
-          'Requests Sent': requests_sent,
-          'Requests Received': requests_received,
-          'Total Requests': total_requests,
-          'Total Campaigns': total_campaigns
+          'Total Requests': num_requests,
+          'Total Campaigns': num_campaigns
       },total_spent]
+      print(stats)
 
 
     elif role == 'influencer':
@@ -530,22 +517,19 @@ def plot_stats(stats, user_role):
         plt.title('Admin Stats')
 
     elif user_role == 'sponsor':
-        campaigns = stats.pop('Campaigns')
-        labels = list(stats.keys())
-        values = list(stats.values())
-        plt.bar(labels, values, color='orange')
-        plt.xlabel('Metrics')
-        plt.ylabel('Values')
-        plt.title('Sponsor Stats')
-        # Plot campaign budgets
-        plt.figure(figsize=(10, 6))
-        if campaigns:
-            campaign_names = [c[0] for c in campaigns]
-            campaign_budgets = [c[1] for c in campaigns]
-            plt.bar(campaign_names, campaign_budgets, color='green')
-            plt.xlabel('Campaigns')
-            plt.ylabel('Budgets')
-            plt.title('Campaign Budgets')
+        ratings_dist = stats
+        if not ratings_dist:
+            plt.figure(figsize=(10, 6))
+            plt.text(0.5, 0.5, 'No Data Available', fontsize=20, ha='center', va='center', color='gray')
+            plt.xlabel('No Campaigns')
+            plt.ylabel('No Campaigns')
+            plt.title('Expense Distribution')
+        else:
+            ratings_labels = [str(r[0]) for r in ratings_dist]
+            ratings_values = [r[1] for r in ratings_dist]
+            plt.pie(ratings_values, labels=ratings_labels, autopct='%1.1f%%', startangle=140, wedgeprops=dict(width=0.3))
+            plt.title('Expense Distribution')
+            plt.gca().set_aspect('equal') 
 
     elif user_role == 'influencer':
 
