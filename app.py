@@ -2,6 +2,8 @@ from flask import Flask, redirect,render_template,request,session
 from flask_session import Session
 import sqlite3
 import base64
+import matplotlib.pyplot as plt
+import io
 
 app = Flask(__name__)
 app.secret_key = 'surchi'
@@ -25,10 +27,17 @@ data.execute("""
 data.execute("""
              create table if not exists ratings(
              id INTEGER NOT NULL,
-             rating INTEGER NOT NULL);
+             rating INTEGER NOT NULL,
+             from_id INTEGER NOT NULL,
+             PRIMARY KEY (from_id, id) );
              """)
 data.execute("""
              create table if not exists doing(
+              id INTEGER NOT NULL ,
+              campaign_id INTEGER NOT NULL);
+             """)
+data.execute("""
+             create table if not exists completed(
               id INTEGER NOT NULL ,
               campaign_id INTEGER NOT NULL);
              """)
@@ -50,6 +59,13 @@ data.execute("""
                from_id INTEGER NOT NULL,
                to_id INTEGER NOT NULL,
                PRIMARY KEY (from_id, to_id) 
+             );
+             """)
+data.execute("""
+             create table if not exists total_requests(
+               id INTEGER NOT NULL PRIMARY KEY,
+               requests INTEGER NOT NULL,
+               campaigns INTEGER NOT NULL
              );
              """)
 data.execute("""
@@ -86,6 +102,9 @@ def index():
         bio = request.form["bio"]
         cursor.execute("insert into bios(id,bio) values((select id from users where username = ?),?)",(username,bio,))
         data.commit()
+        cursor.execute("""INSERT INTO total_requests (id,requests,campaigns)
+                          VALUES ((select id from users where username=?),0,0)""",(username,))
+        data.commit()
       return render_template("index.html",flag=False,flag2=True)
     except sqlite3.IntegrityError:
       return render_template("index.html",flag=True,flag2=False)
@@ -108,14 +127,27 @@ def dashboard():
     username= request.form["username"]
     cursor.execute('SELECT password,role,id FROM users where username = ?',(username,))
     rows = cursor.fetchall()
-    if len(username) > 10:
-      username = username[0:9]
+    if len(username) > 8:
+      username = username[0:5]
       username = username + ".."
     for row in rows:  
       id = row[2]# dont know why isnt it working without loop
       if username in session or (row[0] == request.form["password"]):
 
         session[username] = True
+        if 'completed' in request.form:
+          camp_id = request.form['camp_id']
+          try:
+            cursor.execute("insert into completed(id,campaign_id) values(?,?)",(id,camp_id))
+            data.commit()
+            cursor.execute("delete from doing where id = ? and campaign_id = ? ",(id,camp_id))
+            data.commit()
+            cursor.execute("""UPDATE total_requests
+                        SET campaigns = campaigns + 1
+                        WHERE id = ?;""",(id,))
+            data.commit()
+          except sqlite3.IntegrityError:
+            pass
         if 'reject' in request.form:
           camp_id = request.form['reject']
           cursor.execute("delete from requests where from_id = ? and to_id = ? ",(id,camp_id))
@@ -127,7 +159,6 @@ def dashboard():
           cursor.execute("delete from requests where from_id = ? and to_id = ? ",(id,camp_id))
           data.commit()
         if 'reject2' in request.form:
-          print("yes")
           camp_id = request.form['reject2']
           inf_id = request.form['inf_id']
           cursor.execute("delete from camp_requests where from_id = ? and to_id = ? ",(inf_id,camp_id))
@@ -188,6 +219,7 @@ def dashboard():
           cursor.execute('Select image from images where id = ?',(row[2],))
           image_rows =cursor.fetchall()
           encoded_image = []
+          
           for image_row in image_rows:
             image = image_row[0]
             encoded_image = base64.b64encode(image).decode("utf-8")
@@ -199,6 +231,9 @@ def dashboard():
           data_camp=[]
           cursor.execute('Select name,id from campaigns where id IN (select campaign_id from doing where id = ?)',(row[2],))
           data_camp = cursor.fetchall()
+          data_completed=[]
+          cursor.execute('Select name,id from campaigns where id IN (select campaign_id from completed where id = ?)',(row[2],))
+          data_completed = cursor.fetchall()
           data_requests=[]
           cursor.execute('Select name,id from campaigns where id = (select from_id from requests where to_id = ?)',(row[2],))
           data_requests =cursor.fetchall()
@@ -209,7 +244,7 @@ def dashboard():
             bio=bio[0]
           except TypeError:
             bio = "NO BIO"  
-          return render_template("influencer_dashboard.html",name=username,rating=rating,image=encoded_image,id=id,data=data_camp,data_requests = data_requests,bio=bio)
+          return render_template("influencer_dashboard.html",name=username,rating=rating,image=encoded_image,id=id,data=data_camp,data_requests = data_requests,bio=bio,data_completed=data_completed)
         if row[1] == "sponsor":
           active=[]
           cursor.execute('Select name,id from campaigns where hosted_by = ?  and id in (select campaign_id from doing)',(row[2],))
@@ -327,6 +362,10 @@ def find_infl():
       inf_id =request.form["inf_id"]
       cursor.execute("insert into requests(from_id,to_id) values(?,?)",(camp_id,inf_id))
       data.commit()
+      cursor.execute("""UPDATE total_requests
+                        SET requests = requests + 1
+                        WHERE id = ?;""",(inf_id,))
+      data.commit()
       flag="0"
     except sqlite3.IntegrityError:
       flag="1"
@@ -338,6 +377,15 @@ def find_infl():
     cursor.execute("select username,id from users where username like ? and role = ?",('%'+search+'%','influencer'))
     data_camp = cursor.fetchall()
   else:
+    if 'rating' in request.form:
+      inf_id =request.form["inf_id"]
+      rating = request.form['rating']
+      try:
+        cursor.execute("INSERT INTO ratings (id, rating, from_id) VALUES (?, ?,?)", (inf_id, rating,id))
+        data.commit()
+      except sqlite3.IntegrityError:
+        cursor.execute("UPDATE ratings SET rating = ? WHERE id = ? AND from_id = ?", (rating, inf_id, id))
+        data.commit()
     name=request.form["username"]
     cursor.execute('SELECT username,id FROM users where role = ?',('influencer',))
     data_camp = cursor.fetchall()
@@ -347,6 +395,203 @@ def find_infl():
     return render_template("find_infl.html",data=data_camp,name=name,id=id,flag=flag,camp_id=camp_id)
   else:
     return redirect("/")
+  
+
+
+
+
+def get_user_stats(user_id, role):
+
+    if role == 'admin':
+        cursor.execute("SELECT COUNT(*) FROM campaigns WHERE hosted_by = ?", (user_id,))
+        num_campaigns = cursor.fetchone()[0]
+
+        cursor.execute("SELECT SUM(budget) FROM campaigns WHERE hosted_by = ?", (user_id,))
+        total_budget = cursor.fetchone()[0]
+
+        cursor.execute("SELECT COUNT(*) FROM camp_requests WHERE to_id = ?", (user_id,))
+        num_requests = cursor.fetchone()[0]
+
+        cursor.execute("SELECT COUNT(*) FROM users;")
+        num_users = cursor.fetchone()[0]
+
+        stats = {
+            'Number of Campaigns': num_campaigns,
+            'Total Budget': total_budget,
+            'Number of Requests': num_requests,
+            'Total Users': num_users
+        }
+
+    elif role == 'sponsor':
+    # Fetch campaigns hosted by the sponsor
+      cursor.execute("SELECT name, budget FROM campaigns WHERE hosted_by = ?", (user_id,))
+      campaigns = cursor.fetchall()
+
+      # Count the number of influencers associated with the sponsor's campaigns
+      cursor.execute("""
+          SELECT COUNT(DISTINCT d.id) 
+          FROM doing d
+          JOIN campaigns c ON d.campaign_id = c.id
+          WHERE c.hosted_by = ?
+      """, (user_id,))
+      num_influencers = cursor.fetchone()[0]
+
+      # Calculate the average rating given to the sponsor
+      cursor.execute("""
+          SELECT AVG(r.rating) 
+          FROM ratings r
+          WHERE r.id IN (SELECT id FROM campaigns WHERE hosted_by = ?)
+      """, (user_id,))
+      avg_rating = cursor.fetchone()[0]
+
+      # Fetch number of requests sent and received
+      cursor.execute("""
+          SELECT
+              (SELECT COUNT(*) FROM requests WHERE from_id = ?) AS requests_sent,
+              (SELECT COUNT(*) FROM requests WHERE to_id = ?) AS requests_received
+      """, (user_id, user_id))
+      requests_sent, requests_received = cursor.fetchone()
+
+      # Fetch total requests and campaigns from total_requests
+      cursor.execute("SELECT requests, campaigns FROM total_requests WHERE id = ?", (user_id,))
+      total_requests_data = cursor.fetchone()
+      total_requests = total_requests_data[0] if total_requests_data else 0
+      total_campaigns = total_requests_data[1] if total_requests_data else 0
+      cursor.execute("""
+        SELECT c.id AS campaign_id, SUM(c.budget) AS total_spent
+        FROM campaigns c
+        JOIN completed comp ON c.id = comp.campaign_id
+        WHERE c.hosted_by = ?
+        GROUP BY c.id
+        """, (user_id,))
+      total_spent = cursor.fetchall()
+      print(total_spent)
+
+      stats = [{
+          'Campaigns': campaigns,
+          'Number of Influencers': num_influencers,
+          'Average Rating': avg_rating,
+          'Requests Sent': requests_sent,
+          'Requests Received': requests_received,
+          'Total Requests': total_requests,
+          'Total Campaigns': total_campaigns
+      },total_spent]
+
+
+    elif role == 'influencer':
+        cursor.execute("SELECT campaign_id FROM doing WHERE id = ?", (user_id,))
+        campaigns = cursor.fetchall()
+
+        cursor.execute("SELECT AVG(rating) FROM ratings WHERE id = ?", (user_id,))
+        avg_rating = cursor.fetchone()[0]
+        
+        num_requests=0
+        try:
+          cursor.execute("SELECT requests FROM total_requests WHERE id = ?", (user_id,))
+          num_requests = cursor.fetchone()[0]
+        except TypeError:
+          pass
+
+        cursor.execute("SELECT bio FROM bios WHERE id = ?", (user_id,))
+        bio = cursor.fetchone()[0]
+
+        cursor.execute("SELECT campaigns FROM total_requests WHERE id = ?", (user_id,))
+        num_campaigns = cursor.fetchone()[0]
+
+        cursor.execute("SELECT AVG(budget) FROM campaigns WHERE id IN (SELECT campaign_id FROM completed WHERE id = ?)", (user_id,))
+        avg_campaign_budget = cursor.fetchone()[0]
+
+        """cursor.execute("SELECT COUNT(*) FROM doing WHERE id = ? AND campaign_id IN (SELECT id FROM campaigns WHERE status = 'completed')", (user_id,))
+        num_completed_campaigns = cursor.fetchone()[0]"""
+
+        cursor.execute("SELECT rating, COUNT(*) FROM ratings WHERE id = ? GROUP BY rating", (user_id,))
+        ratings_distribution = cursor.fetchall()
+        
+        stats = [{
+            'Average Rating': avg_rating,
+            'Number of Requests': num_requests,
+            'Bio': bio,
+            'Number of Campaigns': num_campaigns,
+            'Average Campaign Budget': avg_campaign_budget,
+            #'Number of Completed Campaigns': num_completed_campaigns,
+        },ratings_distribution]
+
+    return stats
+
+def plot_stats(stats, user_role):
+    plt.figure(figsize=(10, 6))
+
+    if user_role == 'admin':
+        labels = list(stats.keys())
+        values = list(stats.values())
+        plt.bar(labels, values, color='blue')
+        plt.xlabel('Metrics')
+        plt.ylabel('Values')
+        plt.title('Admin Stats')
+
+    elif user_role == 'sponsor':
+        campaigns = stats.pop('Campaigns')
+        labels = list(stats.keys())
+        values = list(stats.values())
+        plt.bar(labels, values, color='orange')
+        plt.xlabel('Metrics')
+        plt.ylabel('Values')
+        plt.title('Sponsor Stats')
+        # Plot campaign budgets
+        plt.figure(figsize=(10, 6))
+        if campaigns:
+            campaign_names = [c[0] for c in campaigns]
+            campaign_budgets = [c[1] for c in campaigns]
+            plt.bar(campaign_names, campaign_budgets, color='green')
+            plt.xlabel('Campaigns')
+            plt.ylabel('Budgets')
+            plt.title('Campaign Budgets')
+
+    elif user_role == 'influencer':
+
+        # Plot Ratings Distribution
+      ratings_dist = stats
+      if stats==[]:
+        plt.figure(figsize=(10, 6))
+        plt.text(0.5, 0.5, 'No Data Available', fontsize=20, ha='center', va='center', color='gray')
+        plt.xlabel('No Ratings')
+        plt.ylabel('No Count')
+        plt.title('Ratings Distribution')
+      else:
+          plt.figure(figsize=(10, 6))
+          ratings_labels = [str(r[0]) for r in ratings_dist]
+          ratings_values = [r[1] for r in ratings_dist]
+          plt.bar(ratings_labels, ratings_values, color='purple')
+          plt.xlabel('Ratings')
+          plt.ylabel('Count')
+          plt.title('Ratings Distribution')
+
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png')
+    buf.seek(0)
+    img_base64 = base64.b64encode(buf.read()).decode('utf-8')
+    buf.close()
+
+    return img_base64
+
+@app.route('/stats', methods=['POST'])
+def stats():
+    user_id = request.form.get('id')
+    name = request.form.get('name')
+    if user_id and name:
+        cursor.execute("SELECT role FROM users WHERE id = ?", (user_id,))
+        role = cursor.fetchone()[0]
+
+        user_stats = get_user_stats(user_id, role)
+        
+        if user_stats:
+            img_base64 = plot_stats(user_stats[1], role)
+            return render_template('stats.html', name=name, stats=user_stats[0], img_base64=img_base64)
+        else:
+            return "No stats found for the user."
+    return "Invalid user ID or name."
+
+
 
 
 app.run()

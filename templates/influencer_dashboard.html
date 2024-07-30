@@ -18,8 +18,10 @@
             <input type="hidden" name="name" value="{{name}}">
             <input type="hidden" name="id" value="{{id}}">
         </form>
-        <form action="{{ url_for('index') }}" method="get">
+        <form action="{{ url_for('stats') }}" method="post">
             <button type="submit">Stats</button>
+            <input type="hidden" name="name" value="{{name}}">
+            <input type="hidden" name="id" value="{{id}}">
         </form>
         <form action="{{ url_for('index') }}" method="post">
             <button type="submit" class="log_out_button">Logout</button>
@@ -64,12 +66,19 @@
                 <input type="hidden" name="username" value="{{name}}">
                 <input type="hidden" name="camp_id" value="{{i[1]}}">
             </form>
+            <form action="{{url_for('dashboard')}}" method="post">
+                <button type="submit">Completed</button>
+                <input type="hidden" name="id" value="{{id}}">
+                <input type="hidden" name="username" value="{{name}}">
+                <input type="hidden" name="camp_id" value="{{i[1]}}">
+                <input type="hidden" name='completed'>
+            </form>
             {% endfor %}
         </div>
         
      </div>
-     <div class="content_2">
-        <div class = "requests">
+     <div class="content_2" style="display:block;">
+        <div class = "requests" style="height:fit-content">
             <h4>Requests</h4>
                 {% for i in data_requests %}
                 <div class="request">
@@ -90,6 +99,20 @@
                     <input type="hidden" name="id" value="{{id}}">
                     <input type="hidden" name="username" value="{{name}}">
                     <input type="hidden" name="reject" value="{{i[1]}}">
+                </form>
+                </div>
+                {% endfor %}
+         </div>
+         <br>
+         <div class = "requests">
+            <h4>Completed Compaigns</h4>
+                {% for i in data_completed %}
+                <div class="request">
+                <form action="{{url_for('view_camp')}}" method="post"  style="width:100%">
+                    <button type="submit">{{i[0]}}</button>
+                    <input type="hidden" name="id" value="{{id}}">
+                    <input type="hidden" name="username" value="{{name}}">
+                    <input type="hidden" name="camp_id" value="{{i[1]}}">
                 </form>
                 </div>
                 {% endfor %}

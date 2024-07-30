@@ -49,6 +49,15 @@
                 <input type="hidden" name="request">
             </form>
         </div>
+        <form action="{{ url_for('find_infl') }}" method="post" style="display:flex;">
+                
+            <input type="number" style="width:100%;display:inline;" id="rating" name="rating" min="1" max="5" required placeholder="Rating (1-5)">
+            <input type="hidden" name="id" value="{{id}}">
+            <input type="hidden" name="username" value="{{name}}">
+            <input type="hidden" name="inf_id" value="{{i[1]}}">
+            <input type="hidden" name="camp_id" value="{{camp_id}}">
+            <button type="submit" style="width:fit-content">Submit Rating</button>
+        </form>
         {% endfor %}
     </div>
     <div class="content">
