@@ -452,27 +452,7 @@ def find_infl():
 
 def get_user_stats(user_id, role):
 
-    if role == 'admin':
-        cursor.execute("SELECT COUNT(*) FROM campaigns WHERE hosted_by = ?", (user_id,))
-        num_campaigns = cursor.fetchone()[0]
-
-        cursor.execute("SELECT SUM(budget) FROM campaigns WHERE hosted_by = ?", (user_id,))
-        total_budget = cursor.fetchone()[0]
-
-        cursor.execute("SELECT COUNT(*) FROM camp_requests WHERE to_id = ?", (user_id,))
-        num_requests = cursor.fetchone()[0]
-
-        cursor.execute("SELECT COUNT(*) FROM users;")
-        num_users = cursor.fetchone()[0]
-
-        stats = {
-            'Number of Campaigns': num_campaigns,
-            'Total Budget': total_budget,
-            'Number of Requests': num_requests,
-            'Total Users': num_users
-        }
-
-    elif role == 'sponsor':
+    if role == 'sponsor':
       cursor.execute("""
           SELECT COUNT(DISTINCT d.id) 
           FROM doing d
@@ -553,15 +533,7 @@ def get_user_stats(user_id, role):
 def plot_stats(stats, user_role):
     plt.figure(figsize=(10, 6))
 
-    if user_role == 'admin':
-        labels = list(stats.keys())
-        values = list(stats.values())
-        plt.bar(labels, values, color='blue')
-        plt.xlabel('Metrics')
-        plt.ylabel('Values')
-        plt.title('Admin Stats')
-
-    elif user_role == 'sponsor':
+    if user_role == 'sponsor':
         ratings_dist = stats
         try:
           if not ratings_dist:
@@ -612,8 +584,20 @@ def plot_stats(stats, user_role):
 
 @app.route('/stats', methods=['POST'])
 def stats():
-    user_id = request.form.get('id')
     name = request.form.get('name')
+    if(name == 'Admin'):
+      stats = {}
+      cursor.execute("select count(*) from users")
+      stats["Total Users"] = cursor.fetchone()[0]
+      cursor.execute("select count(*) from all_campaigns")
+      stats["Total Campaigns"] = cursor.fetchone()[0]
+      cursor.execute("select count(name) from campaigns where id in (select campaign_id from doing)")
+      stats["Active Campaigns"] = cursor.fetchone()[0]
+      cursor.execute("select sum(requests) from total_requests")
+      stats["Total requests to influencers"] = cursor.fetchone()[0]
+      return render_template("admin_stats.html",stats=stats)
+    user_id = request.form.get('id')
+    
     if user_id and name:
         cursor.execute("SELECT role FROM users WHERE id = ?", (user_id,))
         role = cursor.fetchone()[0]
@@ -622,7 +606,7 @@ def stats():
         
         if user_stats:
             img_base64 = plot_stats(user_stats[1], role)
-            return render_template('stats.html', name=name, stats=user_stats[0], img_base64=img_base64)
+            return render_template('stats.html', name=name, stats=user_stats[0])
         else:
             return "No stats found for the user."
     return "Invalid user ID or name."
