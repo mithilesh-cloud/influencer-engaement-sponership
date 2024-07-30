@@ -386,8 +386,6 @@ def find():
 @app.route("/view_camp",methods=['POST'])
 def view_camp():
   camp_id = request.form['camp_id']
-  username = request.form['username']
-  id = request.form['id']
   data_camp=[]
   cursor.execute("select * from campaigns where id = ?",(camp_id,))
   data_camp = cursor.fetchall()
@@ -399,7 +397,7 @@ def view_camp():
   if inf == []:
     inf = [["NOT ASSIGNED YET"]]
   
-  return render_template("view_camp.html",data=data_camp,name=username,id=id,host=host,inf=inf)
+  return render_template("view_camp.html",data=data_camp,host=host,inf=inf)
 
 @app.route("/find_infl",methods=['POST'])
 def find_infl():
