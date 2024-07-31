@@ -120,6 +120,11 @@ def index():
     try:
       username= request.form["username"]
       password= request.form["password"]
+      cursor.execute("select username from flagged_users")
+      flagged_users = cursor.fetchall()
+      for i in flagged_users:
+        if i[0] == username:
+          return render_template("index.html",flag=True,flag2=False)
       
       role = request.form["role"]
       cursor.execute("insert into users(username,password,role) values(?,?,?)",(username,password,role,))
@@ -328,6 +333,14 @@ def campaigns():
   if request.form['flag'] == "true":
     camp_name = request.form["camp_name"]
     budget = request.form["budget"]
+    cursor.execute("select camp_name from flagged_campaigns")
+    flagged_camps = cursor.fetchall()
+    for i in flagged_camps:
+      if i[0] == camp_name:
+        data_camp=[]
+        cursor.execute("select name,id from campaigns where hosted_by = ?",(id,))
+        data_camp = cursor.fetchall()
+        return render_template("campaigns.html",id=id,name=name,data=data_camp)
     cursor.execute("""
                    insert into campaigns("name","hosted_by","budget")
                    values(?,?,?);
@@ -621,7 +634,7 @@ def find_adm():
       id = request.form["inf_id"]
       cursor.execute("insert into flagged_users(id,username) values(?,(select username from users where id = ?))",(id,id))
       data.commit()
-      cursor.execute("update users set password = ? where id = ?",("dsafhkadaf",id))
+      cursor.execute("delete from users where id = ?",(id,))
       data.commit()
     if 'camp_id' in request.form:
       id = request.form["camp_id"]
@@ -629,10 +642,11 @@ def find_adm():
       data.commit()
       cursor.execute("delete from campaigns where id = ?",(id,))
       data.commit()
-    cursor.execute('SELECT name,id FROM all_campaigns where id not in (select id from flagged_campaigns) ')
+    cursor.execute('SELECT name,id FROM campaigns where id not in (select id from flagged_campaigns)')
     data_camp = cursor.fetchall()
-    cursor.execute('SELECT username,id FROM users where id not in (select id from flagged_users)')
+    cursor.execute('SELECT username,id FROM users where id not in (select id from flagged_users) ')
     data_inf = cursor.fetchall()
+    data_inf = data_inf[1:]
   elif 'search' in request.form:
     search = request.form["search"]
     cursor.execute("select name,id from campaigns where name like ?",('%'+search+'%',))
@@ -641,12 +655,12 @@ def find_adm():
     data_inf = cursor.fetchall()
     
   else:
-    cursor.execute('SELECT name,id FROM all_campaigns where id not in (select id from flagged_campaigns)')
+    cursor.execute('SELECT name,id FROM campaigns where id not in (select id from flagged_campaigns)')
     data_camp = cursor.fetchall()
     cursor.execute('SELECT username,id FROM users where id not in (select id from flagged_users) ')
     data_inf = cursor.fetchall()
+    data_inf = data_inf[1:]
   
-
   return render_template("find_adm.html",campaigns=data_camp,influencers=data_inf,name=name)
 
   
