@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import io
 
 app = Flask(__name__)
-app.secret_key = 'surchi'
+app.secret_key = 'navneet'
 app.config['SESSION_PERMANENT'] = False
 app.config['SESSION_TYPE'] = "filesystem"
 Session(app)
