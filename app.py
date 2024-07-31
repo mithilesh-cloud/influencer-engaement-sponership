@@ -606,7 +606,7 @@ def stats():
         
         if user_stats:
             img_base64 = plot_stats(user_stats[1], role)
-            return render_template('stats.html', name=name, stats=user_stats[0])
+            return render_template('stats.html', name=name, stats=user_stats[0],img_base64=img_base64)
         else:
             return "No stats found for the user."
     return "Invalid user ID or name."
