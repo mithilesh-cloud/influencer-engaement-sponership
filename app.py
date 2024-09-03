@@ -666,7 +666,7 @@ def find_adm():
   
 
 
-app.run(port=80)
+app.run(port=8000)
 
 data.close()
 
